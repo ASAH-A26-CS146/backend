@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("owner")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("admins")
+}
+
+model RevokedToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  revokedAt DateTime @default(now()) @map("revoked_at")
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  s3Key     String   @unique @map("s3_key")
+  folder    String
+  mimeType  String   @map("mime_type")
+  width     Int
+  height    Int
+  sizeBytes Int      @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media_assets")
+}
+
+model FlowerAsset {
+  id              String   @id @default(cuid())
+  name            String
+  imageUrl        String   @map("image_url")
+  thumbnailUrl    String?  @map("thumbnail_url")
+  unitPrice       Int      @map("unit_price")
+  defaultHeightPx Int      @default(150) @map("default_height_px")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("flower_assets")
+}
+
+model WrappingAsset {
+  id            String   @id @default(cuid())
+  name          String
+  frontImageUrl String   @map("front_image_url")
+  backImageUrl  String   @map("back_image_url")
+  basePrice     Int      @map("base_price")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("wrapping_assets")
+}
+
+model CatalogProduct {
+  id               String   @id @default(cuid())
+  imageUrl         String   @map("image_url")
+  name             String
+  slug             String   @unique
+  shortDescription String   @map("short_description")
+  description      String
+  price            Int
+  discountPrice    Int?     @map("discount_price")
+  currency         String   @default("IDR")
+  category         String
+  occasion         String[]
+  tags             String[]
+  flowersIncluded  Json     @map("flowers_included")
+  wrappingColor    String   @map("wrapping_color")
+  size             String
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([category])
+  @@map("catalog_products")
+}
+
+model WorkshopSession {
+  id             String   @id @default(cuid())
+  title          String
+  bannerImageUrl String   @map("banner_image_url")
+  description    String
+  dateLabel      String   @map("date_label")
+  timeLabel      String   @map("time_label")
+  location       String
+  price          Int
+  includes       String[]
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("workshop_sessions")
+}
+
+model StoreSetting {
+  id                String   @id @default("default")
+  storeProfile      Json     @map("store_profile")
+  pricingRules      Json     @map("pricing_rules")
+  aiAssistantConfig Json     @map("ai_assistant_config")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("store_settings")
+}
