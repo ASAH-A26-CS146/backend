@@ -1176,7 +1176,7 @@
           }
         },
         {
-          "name": "11 - Tambah Aset Wrapping dengan Dimensi Identik Valid (201)",
+          "name": "11 - Tambah Aset Wrapping dengan Dimensi Identik dan Opacity Layer Depan Valid (201)",
           "event": [
             {
               "listen": "test",
@@ -1184,9 +1184,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status HTTP harus 201 Created\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"Menyimpan wrappingId untuk siklus CRUD berikutnya\", function () {",
+                  "pm.test(\"Menyimpan wrappingId dan verifikasi frontLayerOpacity untuk siklus CRUD berikutnya\", function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.frontLayerOpacity).to.eql(0.65);",
                   "  pm.collectionVariables.set(\"wrappingId\", json.data.id); pm.environment.set(\"wrappingId\", json.data.id);",
                   "});"
                 ]
@@ -1222,7 +1223,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sage Velvet QA\",\n  \"frontImageUrl\": \"{{uploadedWrapFrontUrl}}\",\n  \"backImageUrl\": \"{{uploadedWrapBackUrl}}\",\n  \"basePrice\": 28000,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"name\": \"Sage Velvet QA\",\n  \"frontImageUrl\": \"{{uploadedWrapFrontUrl}}\",\n  \"backImageUrl\": \"{{uploadedWrapBackUrl}}\",\n  \"frontLayerOpacity\": 0.65,\n  \"basePrice\": 28000,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1232,7 +1233,7 @@
           }
         },
         {
-          "name": "12 - Verifikasi Wrapping Muncul di Endpoint Publik Customer (200)",
+          "name": "12 - Verifikasi Wrapping dan Opacity Layer Depan Muncul di Endpoint Publik Customer (200)",
           "event": [
             {
               "listen": "test",
@@ -1240,9 +1241,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Wrapping aktif muncul di endpoint publik customer\", function () {",
+                  "pm.test(\"Wrapping aktif dan frontLayerOpacity muncul di endpoint publik customer\", function () {",
                   "  const id = (pm.collectionVariables.get(\"wrappingId\") || pm.environment.get(\"wrappingId\"));",
-                  "  pm.expect(pm.response.json().data.some((w) => w.id === id)).to.eql(true);",
+                  "  const item = pm.response.json().data.find((w) => w.id === id);",
+                  "  pm.expect(item).to.be.an(\"object\");",
+                  "  pm.expect(item.frontLayerOpacity).to.eql(0.65);",
                   "});"
                 ]
               }
@@ -1269,7 +1272,7 @@
           }
         },
         {
-          "name": "13 - Perbarui Aset Wrapping (200)",
+          "name": "13 - Perbarui Aset Wrapping dan Opacity Layer Depan (200)",
           "event": [
             {
               "listen": "test",
@@ -1277,8 +1280,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Harga dasar wrapping berhasil diperbarui\", function () {",
-                  "  pm.expect(pm.response.json().data.basePrice).to.eql(32000);",
+                  "pm.test(\"Harga dasar dan frontLayerOpacity wrapping berhasil diperbarui\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.basePrice).to.eql(32000);",
+                  "  pm.expect(json.data.frontLayerOpacity).to.eql(0.85);",
                   "});"
                 ]
               }
@@ -1314,7 +1319,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sage Velvet Premium QA\",\n  \"frontImageUrl\": \"{{uploadedWrapFrontUrl}}\",\n  \"backImageUrl\": \"{{uploadedWrapBackUrl}}\",\n  \"basePrice\": 32000,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"name\": \"Sage Velvet Premium QA\",\n  \"frontImageUrl\": \"{{uploadedWrapFrontUrl}}\",\n  \"backImageUrl\": \"{{uploadedWrapBackUrl}}\",\n  \"frontLayerOpacity\": 0.85,\n  \"basePrice\": 32000,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"

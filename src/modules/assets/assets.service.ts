@@ -18,6 +18,14 @@ export const wrappingPayloadSchema = z.object({
   name: safeString('name', 1, 150),
   frontImageUrl: safeUrl('frontImageUrl'),
   backImageUrl: safeUrl('backImageUrl'),
+  frontLayerOpacity: z
+    .number({
+      invalid_type_error: 'frontLayerOpacity harus berupa angka',
+    })
+    .finite('frontLayerOpacity harus berupa angka yang valid')
+    .min(0, 'frontLayerOpacity harus berada pada rentang 0 sampai 1')
+    .max(1, 'frontLayerOpacity harus berada pada rentang 0 sampai 1')
+    .optional(),
   basePrice: nonNegativeInt('basePrice'),
   isActive: z.boolean().optional().default(true),
 });
@@ -52,6 +60,7 @@ export function serializeWrapping(row: {
   name: string;
   frontImageUrl: string;
   backImageUrl: string;
+  frontLayerOpacity: number;
   basePrice: number;
   isActive: boolean;
   updatedAt: Date;
@@ -61,6 +70,7 @@ export function serializeWrapping(row: {
     name: row.name,
     frontImageUrl: row.frontImageUrl,
     backImageUrl: row.backImageUrl,
+    frontLayerOpacity: row.frontLayerOpacity ?? 1,
     basePrice: row.basePrice,
     isActive: row.isActive,
     updatedAt: row.updatedAt.toISOString(),
@@ -180,6 +190,7 @@ export async function createWrapping(payload: WrappingPayload) {
       name: payload.name,
       frontImageUrl: payload.frontImageUrl,
       backImageUrl: payload.backImageUrl,
+      frontLayerOpacity: payload.frontLayerOpacity ?? 1,
       basePrice: payload.basePrice,
       isActive: payload.isActive ?? true,
     },
@@ -201,6 +212,7 @@ export async function updateWrapping(id: string, payload: WrappingPayload) {
       name: payload.name,
       frontImageUrl: payload.frontImageUrl,
       backImageUrl: payload.backImageUrl,
+      frontLayerOpacity: payload.frontLayerOpacity ?? existing.frontLayerOpacity,
       basePrice: payload.basePrice,
       isActive: payload.isActive ?? existing.isActive,
     },

@@ -130,7 +130,7 @@ describe('Fase 4: Modul Aset Kanvas — Bunga & Wrapping + Proteksi Anti-SSRF', 
     expect(res.body.message).toContain('800x950');
   });
 
-  it('Wrapping menerima dimensi identik (201) dan sinkron dengan GET /api/v1/assets/wrappings', async () => {
+  it('Wrapping menerima dimensi identik (201), default & custom frontLayerOpacity, update via PUT, dan tolak opacity di luar 0-1 (422)', async () => {
     const app = createApp();
     const token = await getAdminToken(app);
 
@@ -145,7 +145,8 @@ describe('Fase 4: Modul Aset Kanvas — Bunga & Wrapping + Proteksi Anti-SSRF', 
       .field('folder', 'wrappings')
       .attach('file', await createPng(800, 1000), 'belakang.png');
 
-    const createRes = await request(app)
+    // 1. Default frontLayerOpacity = 1 saat tidak dikirim
+    const defaultCreateRes = await request(app)
       .post('/api/v1/admin/assets/wrappings')
       .set('Authorization', `Bearer ${token}`)
       .set('Content-Type', 'application/json')
@@ -157,12 +158,69 @@ describe('Fase 4: Modul Aset Kanvas — Bunga & Wrapping + Proteksi Anti-SSRF', 
         isActive: true,
       });
 
-    expect(createRes.status).toBe(201);
-    const wrappingId = createRes.body.data.id;
+    expect(defaultCreateRes.status).toBe(201);
+    expect(defaultCreateRes.body.data.frontLayerOpacity).toBe(1);
+    const wrappingId = defaultCreateRes.body.data.id;
 
+    // 2. Explicit frontLayerOpacity = 0.65
+    const customCreateRes = await request(app)
+      .post('/api/v1/admin/assets/wrappings')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({
+        name: 'Translucent Pearl',
+        frontImageUrl: frontUpload.body.data.url,
+        backImageUrl: backUpload.body.data.url,
+        frontLayerOpacity: 0.65,
+        basePrice: 29000,
+        isActive: true,
+      });
+
+    expect(customCreateRes.status).toBe(201);
+    expect(customCreateRes.body.data.frontLayerOpacity).toBe(0.65);
+    const customWrappingId = customCreateRes.body.data.id;
+
+    // 3. Sinkron dengan endpoint publik customer
     const pubRes = await request(app).get('/api/v1/assets/wrappings');
     expect(pubRes.status).toBe(200);
-    expect(pubRes.body.data.some((w: any) => w.id === wrappingId)).toBe(true);
+    const defaultWrap = pubRes.body.data.find((w: any) => w.id === wrappingId);
+    const customWrap = pubRes.body.data.find((w: any) => w.id === customWrappingId);
+    expect(defaultWrap?.frontLayerOpacity).toBe(1);
+    expect(customWrap?.frontLayerOpacity).toBe(0.65);
+
+    // 4. Update frontLayerOpacity via PUT
+    const updateRes = await request(app)
+      .put(`/api/v1/admin/assets/wrappings/${customWrappingId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({
+        name: 'Translucent Pearl Updated',
+        frontImageUrl: frontUpload.body.data.url,
+        backImageUrl: backUpload.body.data.url,
+        frontLayerOpacity: 0.85,
+        basePrice: 31000,
+        isActive: true,
+      });
+
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.frontLayerOpacity).toBe(0.85);
+
+    // 5. Validasi tolak frontLayerOpacity di luar 0-1 atau bukan angka (422)
+    for (const invalidOpacity of [-0.1, 1.05, '0.5']) {
+      const invalidRes = await request(app)
+        .post('/api/v1/admin/assets/wrappings')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Content-Type', 'application/json')
+        .send({
+          name: 'Invalid Opacity',
+          frontImageUrl: frontUpload.body.data.url,
+          backImageUrl: backUpload.body.data.url,
+          frontLayerOpacity: invalidOpacity,
+          basePrice: 25000,
+        });
+      expect(invalidRes.status).toBe(422);
+      expect(invalidRes.body.success).toBe(false);
+    }
   });
 
   it('Proteksi Anti-SSRF menolak URL metadata AWS EC2, loopback 127.0.0.1, dan localhost dengan 422', async () => {
