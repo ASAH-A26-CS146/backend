@@ -18,6 +18,8 @@ export interface InMemoryDbState {
   revokedTokens: Array<Record<string, any>>;
   mediaAssets: Array<Record<string, any>>;
   flowerAssets: Array<Record<string, any>>;
+  fillerAssets: Array<Record<string, any>>;
+  otherAssets: Array<Record<string, any>>;
   wrappingAssets: Array<Record<string, any>>;
   catalogProducts: Array<Record<string, any>>;
   workshopSessions: Array<Record<string, any>>;
@@ -52,6 +54,32 @@ export function createInitialState(): InMemoryDbState {
         thumbnailUrl: 'https://cdn.bloomcraft.id/assets/flowers/thumbs/mawar-merah.png',
         unitPrice: 15000,
         defaultHeightPx: 150,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    fillerAssets: [
+      {
+        id: 'flr-001',
+        name: 'Daun Eucalyptus',
+        imageUrl: 'https://cdn.bloomcraft.id/assets/fillers/daun-eucalyptus.png',
+        thumbnailUrl: null,
+        unitPrice: 10000,
+        defaultHeightPx: 140,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    otherAssets: [
+      {
+        id: 'oth-001',
+        name: 'Pita Satin Cream',
+        imageUrl: 'https://cdn.bloomcraft.id/assets/others/pita-satin-cream.png',
+        thumbnailUrl: null,
+        unitPrice: 8000,
+        defaultHeightPx: 120,
         isActive: true,
         createdAt: now,
         updatedAt: now,
@@ -309,6 +337,16 @@ export const mockPrismaClient = {
   flowerAsset: createModelDelegate(() => mockDbState.flowerAssets, 'flw', [], {
     thumbnailUrl: null,
     defaultHeightPx: 150,
+    isActive: true,
+  }),
+  fillerAsset: createModelDelegate(() => mockDbState.fillerAssets, 'flr', [], {
+    thumbnailUrl: null,
+    defaultHeightPx: 140,
+    isActive: true,
+  }),
+  otherAsset: createModelDelegate(() => mockDbState.otherAssets, 'oth', [], {
+    thumbnailUrl: null,
+    defaultHeightPx: 120,
     isActive: true,
   }),
   wrappingAsset: createModelDelegate(() => mockDbState.wrappingAssets, 'wrp', [], {

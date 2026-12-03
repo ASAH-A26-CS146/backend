@@ -10,10 +10,17 @@ import {
 import { logger } from '../../config/logger';
 import { unprocessableEntity, unsupportedMediaType } from '../../utils/errors';
 
-export const ALLOWED_UPLOAD_FOLDERS = ['flowers', 'wrappings', 'catalog', 'workshops'] as const;
+export const ALLOWED_UPLOAD_FOLDERS = [
+  'flowers',
+  'fillers',
+  'others',
+  'wrappings',
+  'catalog',
+  'workshops',
+] as const;
 export type UploadFolder = (typeof ALLOWED_UPLOAD_FOLDERS)[number];
 
-const CANVAS_FOLDERS = new Set<UploadFolder>(['flowers', 'wrappings']);
+const CANVAS_FOLDERS = new Set<UploadFolder>(['flowers', 'fillers', 'others', 'wrappings']);
 const CANVAS_MIMES = new Set(['image/png', 'image/webp']);
 const PHOTO_MIMES = new Set(['image/png', 'image/webp', 'image/jpeg']);
 
@@ -34,7 +41,7 @@ export interface MediaUploadResult {
 export function validateUploadFolder(folder: unknown): UploadFolder {
   if (typeof folder !== 'string' || !ALLOWED_UPLOAD_FOLDERS.includes(folder as UploadFolder)) {
     throw unprocessableEntity(
-      'Parameter folder tidak valid. Nilai yang diizinkan: flowers, wrappings, catalog, workshops.',
+      'Parameter folder tidak valid. Nilai yang diizinkan: flowers, fillers, others, wrappings, catalog, workshops.',
     );
   }
   return folder as UploadFolder;
@@ -62,7 +69,7 @@ export async function processAndUploadMedia(params: {
   if (!allowedMimes.has(detected.mime)) {
     if (CANVAS_FOLDERS.has(validFolder)) {
       throw unsupportedMediaType(
-        `Folder "${validFolder}" hanya mengizinkan gambar PNG atau WEBP berlatar transparan (terdeteksi: ${detected.mime}).`,
+        `Folder "${validFolder}" hanya mengizinkan gambar PNG atau WEBP berlatar transparan untuk aset bunga, filler, others, dan wrapping (terdeteksi: ${detected.mime}).`,
       );
     }
     throw unsupportedMediaType(
@@ -122,26 +129,37 @@ export async function processAndUploadMedia(params: {
 }
 
 export async function isMediaUrlStillReferenced(url: string): Promise<boolean> {
-  const [flowerCount, wrappingCount, catalogCount, workshopCount] = await Promise.all([
-    prisma.flowerAsset.count({
-      where: {
-        OR: [{ imageUrl: url }, { thumbnailUrl: url }],
-      },
-    }),
-    prisma.wrappingAsset.count({
-      where: {
-        OR: [{ frontImageUrl: url }, { backImageUrl: url }],
-      },
-    }),
-    prisma.catalogProduct.count({
-      where: { imageUrl: url },
-    }),
-    prisma.workshopSession.count({
-      where: { bannerImageUrl: url },
-    }),
-  ]);
+  const [flowerCount, fillerCount, otherCount, wrappingCount, catalogCount, workshopCount] =
+    await Promise.all([
+      prisma.flowerAsset.count({
+        where: {
+          OR: [{ imageUrl: url }, { thumbnailUrl: url }],
+        },
+      }),
+      prisma.fillerAsset.count({
+        where: {
+          OR: [{ imageUrl: url }, { thumbnailUrl: url }],
+        },
+      }),
+      prisma.otherAsset.count({
+        where: {
+          OR: [{ imageUrl: url }, { thumbnailUrl: url }],
+        },
+      }),
+      prisma.wrappingAsset.count({
+        where: {
+          OR: [{ frontImageUrl: url }, { backImageUrl: url }],
+        },
+      }),
+      prisma.catalogProduct.count({
+        where: { imageUrl: url },
+      }),
+      prisma.workshopSession.count({
+        where: { bannerImageUrl: url },
+      }),
+    ]);
 
-  return flowerCount + wrappingCount + catalogCount + workshopCount > 0;
+  return flowerCount + fillerCount + otherCount + wrappingCount + catalogCount + workshopCount > 0;
 }
 
 export async function cleanupUnusedMediaUrl(url: string | null | undefined): Promise<void> {

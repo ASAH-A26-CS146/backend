@@ -93,6 +93,64 @@ async function main() {
     });
   }
 
+  const fillers = [
+    {
+      id: 'flr-001',
+      name: 'Daun Eucalyptus',
+      imageUrl: 'https://cdn.bloomcraft.id/assets/fillers/daun-eucalyptus.png',
+      thumbnailUrl: null,
+      unitPrice: 10000,
+      defaultHeightPx: 140,
+      isActive: true,
+    },
+    {
+      id: 'flr-002',
+      name: 'Caspea Ungu',
+      imageUrl: 'https://cdn.bloomcraft.id/assets/fillers/caspea-ungu.png',
+      thumbnailUrl: null,
+      unitPrice: 11000,
+      defaultHeightPx: 140,
+      isActive: true,
+    },
+  ];
+
+  for (const filler of fillers) {
+    await prisma.fillerAsset.upsert({
+      where: { id: filler.id },
+      update: {},
+      create: filler,
+    });
+  }
+
+  const others = [
+    {
+      id: 'oth-001',
+      name: 'Pita Satin Cream',
+      imageUrl: 'https://cdn.bloomcraft.id/assets/others/pita-satin-cream.png',
+      thumbnailUrl: null,
+      unitPrice: 8000,
+      defaultHeightPx: 120,
+      isActive: true,
+    },
+    {
+      id: 'oth-002',
+      name: 'Kartu Ucapan Emas',
+      imageUrl: 'https://cdn.bloomcraft.id/assets/others/kartu-ucapan-emas.png',
+      thumbnailUrl: null,
+      unitPrice: 5000,
+      defaultHeightPx: 120,
+      isActive: true,
+    },
+  ];
+
+  for (const other of others) {
+    await prisma.otherAsset.upsert({
+      where: { id: other.id },
+      update: {},
+      create: other,
+    });
+  }
+
   const wrappings = [
     {
       id: 'wrp-pink',

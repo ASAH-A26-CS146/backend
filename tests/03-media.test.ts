@@ -101,24 +101,30 @@ describe('Fase 3: Modul Upload Media, Validasi Magic-Bytes & S3 Storage', () => 
     expect(res.body.success).toBe(false);
   });
 
-  it('POST /api/v1/admin/media/upload menolak JPEG pada folder kanvas flowers/wrappings dengan 415', async () => {
+  it('POST /api/v1/admin/media/upload menolak JPEG pada folder kanvas flowers/fillers/others/wrappings dengan 415 dan mengizinkan PNG pada fillers/others (201)', async () => {
     const app = createApp();
     const token = await getAdminToken(app);
     const jpegBuffer = await createTestJpeg(400, 400);
+    const pngBuffer = await createTestPng(250, 350);
 
-    const resFlowers = await request(app)
-      .post('/api/v1/admin/media/upload')
-      .set('Authorization', `Bearer ${token}`)
-      .field('folder', 'flowers')
-      .attach('file', jpegBuffer, 'bunga.jpg');
-    expect(resFlowers.status).toBe(415);
+    for (const folder of ['flowers', 'fillers', 'others', 'wrappings']) {
+      const resJpeg = await request(app)
+        .post('/api/v1/admin/media/upload')
+        .set('Authorization', `Bearer ${token}`)
+        .field('folder', folder)
+        .attach('file', jpegBuffer, `${folder}.jpg`);
+      expect(resJpeg.status).toBe(415);
+    }
 
-    const resWrappings = await request(app)
-      .post('/api/v1/admin/media/upload')
-      .set('Authorization', `Bearer ${token}`)
-      .field('folder', 'wrappings')
-      .attach('file', jpegBuffer, 'wrapping.jpg');
-    expect(resWrappings.status).toBe(415);
+    for (const folder of ['fillers', 'others']) {
+      const resPng = await request(app)
+        .post('/api/v1/admin/media/upload')
+        .set('Authorization', `Bearer ${token}`)
+        .field('folder', folder)
+        .attach('file', pngBuffer, `${folder}.png`);
+      expect(resPng.status).toBe(201);
+      expect(resPng.body.data.url).toContain(`/assets/${folder}/`);
+    }
   });
 
   it('POST /api/v1/admin/media/upload menolak file melebihi 5MB dengan 413 Payload Too Large JSON envelope', async () => {

@@ -97,6 +97,114 @@ describe('Fase 4: Modul Aset Kanvas — Bunga & Wrapping + Proteksi Anti-SSRF', 
     expect(mockDbState.mediaAssets.some((m) => m.url === uploadedUrl)).toBe(false);
   });
 
+  it('CRUD lengkap aset filler (defaultHeightPx=140) dan others (defaultHeightPx=120) + sinkronisasi publik vs admin + auto-delete media', async () => {
+    const app = createApp();
+    const token = await getAdminToken(app);
+    const png = await createPng(250, 350);
+
+    // --- FILLER ---
+    const fillerUpload = await request(app)
+      .post('/api/v1/admin/media/upload')
+      .set('Authorization', `Bearer ${token}`)
+      .field('folder', 'fillers')
+      .attach('file', png, 'eucalyptus.png');
+    expect(fillerUpload.status).toBe(201);
+    const fillerUrl = fillerUpload.body.data.url;
+
+    const createFillerRes = await request(app)
+      .post('/api/v1/admin/assets/fillers')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({
+        name: 'Baby Breath Putih',
+        imageUrl: fillerUrl,
+        unitPrice: 9000,
+      });
+    expect(createFillerRes.status).toBe(201);
+    expect(createFillerRes.body.data).toMatchObject({
+      name: 'Baby Breath Putih',
+      imageUrl: fillerUrl,
+      thumbnailUrl: null,
+      unitPrice: 9000,
+      defaultHeightPx: 140,
+      isActive: true,
+    });
+    const fillerId = createFillerRes.body.data.id;
+
+    const pubFillers1 = await request(app).get('/api/v1/assets/fillers');
+    expect(pubFillers1.status).toBe(200);
+    expect(pubFillers1.body.data.some((f: any) => f.id === fillerId)).toBe(true);
+
+    const updateFillerRes = await request(app)
+      .put(`/api/v1/admin/assets/fillers/${fillerId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({
+        name: 'Baby Breath Premium',
+        imageUrl: fillerUrl,
+        unitPrice: 12000,
+        defaultHeightPx: 145,
+        isActive: true,
+      });
+    expect(updateFillerRes.status).toBe(200);
+    expect(updateFillerRes.body.data.unitPrice).toBe(12000);
+
+    const patchFillerRes = await request(app)
+      .patch(`/api/v1/admin/assets/fillers/${fillerId}/status`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({ isActive: false });
+    expect(patchFillerRes.status).toBe(200);
+
+    const pubFillers2 = await request(app).get('/api/v1/assets/fillers');
+    expect(pubFillers2.body.data.some((f: any) => f.id === fillerId)).toBe(false);
+
+    const delFillerRes = await request(app)
+      .delete(`/api/v1/admin/assets/fillers/${fillerId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(delFillerRes.status).toBe(200);
+    expect(mockDbState.mediaAssets.some((m) => m.url === fillerUrl)).toBe(false);
+
+    // --- OTHERS ---
+    const otherUpload = await request(app)
+      .post('/api/v1/admin/media/upload')
+      .set('Authorization', `Bearer ${token}`)
+      .field('folder', 'others')
+      .attach('file', png, 'pita.png');
+    expect(otherUpload.status).toBe(201);
+    const otherUrl = otherUpload.body.data.url;
+
+    const createOtherRes = await request(app)
+      .post('/api/v1/admin/assets/others')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json')
+      .send({
+        name: 'Topper Wisuda',
+        imageUrl: otherUrl,
+        unitPrice: 7500,
+      });
+    expect(createOtherRes.status).toBe(201);
+    expect(createOtherRes.body.data).toMatchObject({
+      name: 'Topper Wisuda',
+      imageUrl: otherUrl,
+      thumbnailUrl: null,
+      unitPrice: 7500,
+      defaultHeightPx: 120,
+      isActive: true,
+    });
+    const otherId = createOtherRes.body.data.id;
+
+    const pubOthers1 = await request(app).get('/api/v1/assets/others');
+    expect(pubOthers1.status).toBe(200);
+    expect(pubOthers1.body.data.some((o: any) => o.id === otherId)).toBe(true);
+
+    const delOtherRes = await request(app)
+      .delete(`/api/v1/admin/assets/others/${otherId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(delOtherRes.status).toBe(200);
+    expect(mockDbState.mediaAssets.some((m) => m.url === otherUrl)).toBe(false);
+  });
+
   it('Wrapping menolak dimensi frontImageUrl & backImageUrl yang berbeda dengan 422 beserta ukuran piksel', async () => {
     const app = createApp();
     const token = await getAdminToken(app);

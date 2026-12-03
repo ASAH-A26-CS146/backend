@@ -3,16 +3,28 @@ import { requireAdminAuth } from '../../middlewares/auth';
 import { sendSuccess } from '../../utils/response';
 import { statusToggleSchema } from '../../utils/validation';
 import {
+  createFiller,
   createFlower,
+  createOther,
   createWrapping,
+  deleteFiller,
   deleteFlower,
+  deleteOther,
   deleteWrapping,
+  fillerPayloadSchema,
   flowerPayloadSchema,
+  listFillers,
   listFlowers,
+  listOthers,
   listWrappings,
+  otherPayloadSchema,
+  toggleFillerStatus,
   toggleFlowerStatus,
+  toggleOtherStatus,
   toggleWrappingStatus,
+  updateFiller,
   updateFlower,
+  updateOther,
   updateWrapping,
   wrappingPayloadSchema,
 } from './assets.service';
@@ -23,6 +35,24 @@ publicAssetsRouter.get('/flowers', async (_req: Request, res: Response, next: Ne
   try {
     const data = await listFlowers(true);
     sendSuccess(res, data, 'Daftar aset bunga berhasil dimuat', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+publicAssetsRouter.get('/fillers', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await listFillers(true);
+    sendSuccess(res, data, 'Daftar aset filler berhasil dimuat', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+publicAssetsRouter.get('/others', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await listOthers(true);
+    sendSuccess(res, data, 'Daftar aset others berhasil dimuat', 200);
   } catch (err) {
     next(err);
   }
@@ -87,6 +117,110 @@ adminAssetsRouter.delete('/flowers/:id', async (req: Request, res: Response, nex
   try {
     await deleteFlower(String(req.params.id));
     sendSuccess(res, null, 'Aset bunga berhasil dihapus', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- ADMIN FILLERS ---
+adminAssetsRouter.get('/fillers', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await listFillers(false);
+    sendSuccess(res, data, 'Daftar aset filler berhasil dimuat', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.post('/fillers', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payload = fillerPayloadSchema.parse(req.body);
+    const data = await createFiller(payload);
+    sendSuccess(res, data, 'Aset filler berhasil ditambahkan', 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.put('/fillers/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payload = fillerPayloadSchema.parse(req.body);
+    const data = await updateFiller(String(req.params.id), payload);
+    sendSuccess(res, data, 'Aset filler berhasil diperbarui', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.patch(
+  '/fillers/:id/status',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { isActive } = statusToggleSchema.parse(req.body);
+      const data = await toggleFillerStatus(String(req.params.id), isActive);
+      sendSuccess(res, data, 'Status aset filler berhasil diperbarui', 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminAssetsRouter.delete('/fillers/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await deleteFiller(String(req.params.id));
+    sendSuccess(res, null, 'Aset filler berhasil dihapus', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- ADMIN OTHERS ---
+adminAssetsRouter.get('/others', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await listOthers(false);
+    sendSuccess(res, data, 'Daftar aset others berhasil dimuat', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.post('/others', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payload = otherPayloadSchema.parse(req.body);
+    const data = await createOther(payload);
+    sendSuccess(res, data, 'Aset other berhasil ditambahkan', 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.put('/others/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payload = otherPayloadSchema.parse(req.body);
+    const data = await updateOther(String(req.params.id), payload);
+    sendSuccess(res, data, 'Aset other berhasil diperbarui', 200);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminAssetsRouter.patch(
+  '/others/:id/status',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { isActive } = statusToggleSchema.parse(req.body);
+      const data = await toggleOtherStatus(String(req.params.id), isActive);
+      sendSuccess(res, data, 'Status aset other berhasil diperbarui', 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminAssetsRouter.delete('/others/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await deleteOther(String(req.params.id));
+    sendSuccess(res, null, 'Aset other berhasil dihapus', 200);
   } catch (err) {
     next(err);
   }

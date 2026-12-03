@@ -77,13 +77,19 @@ ADMIN_PASSWORD = "bloomcraftjaya123"
 #       └── black-matte-gold-depan.png + black-matte-gold-belakang.png
 ASSETS_ROOT_DIR = "/Users/perdianaka/Desktop/data_elemen"
 FLOWERS_SUBDIR = "bunga"
+FILLERS_SUBDIR = "filler"
+OTHERS_SUBDIR = "others"
 WRAPPINGS_SUBDIR = "wrapping"
-FLOWER_THUMBS_SUBDIR = "thumbs"  # Subfolder opsional di dalam folder bunga
+THUMBS_SUBDIR = "thumbs"  # Subfolder opsional di dalam folder bunga/filler/others
 
 # 4. Nilai Default Metadata Aset (berlaku jika tidak ada di *_OVERRIDES)
-DEFAULT_FLOWER_UNIT_PRICE = 15000         # integer >= 0 (Rupiah)
-DEFAULT_FLOWER_HEIGHT_PX = 150            # integer >= 1
-DEFAULT_WRAPPING_BASE_PRICE = 25000       # integer >= 0 (Rupiah)
+DEFAULT_FLOWER_UNIT_PRICE = 15000           # integer >= 0 (Rupiah)
+DEFAULT_FLOWER_HEIGHT_PX = 150              # integer >= 1
+DEFAULT_FILLER_UNIT_PRICE = 10000           # integer >= 0 (Rupiah)
+DEFAULT_FILLER_HEIGHT_PX = 140              # integer >= 1
+DEFAULT_OTHER_UNIT_PRICE = 8000             # integer >= 0 (Rupiah)
+DEFAULT_OTHER_HEIGHT_PX = 120               # integer >= 1
+DEFAULT_WRAPPING_BASE_PRICE = 25000         # integer >= 0 (Rupiah)
 DEFAULT_WRAPPING_FRONT_LAYER_OPACITY = 1.0  # float 0.0 - 1.0 (opacity layer depan)
 DEFAULT_IS_ACTIVE = True
 
@@ -98,10 +104,24 @@ FLOWER_OVERRIDES: Dict[str, Dict[str, Any]] = {
     #     "defaultHeightPx": 150,
     #     "isActive": True,
     # },
-    # "babys-breath": {
-    #     "name": "Baby's Breath",
-    #     "unitPrice": 12000,
-    #     "defaultHeightPx": 160,
+}
+
+FILLER_OVERRIDES: Dict[str, Dict[str, Any]] = {
+    # Contoh:
+    # "daun-eucalyptus": {
+    #     "name": "Daun Eucalyptus",
+    #     "unitPrice": 10000,
+    #     "defaultHeightPx": 140,
+    #     "isActive": True,
+    # },
+}
+
+OTHER_OVERRIDES: Dict[str, Dict[str, Any]] = {
+    # Contoh:
+    # "pita-satin-cream": {
+    #     "name": "Pita Satin Cream",
+    #     "unitPrice": 8000,
+    #     "defaultHeightPx": 120,
     #     "isActive": True,
     # },
 }
@@ -357,6 +377,14 @@ class BloomCraftApiClient:
         res = self._request_json("GET", "/admin/assets/flowers", require_auth=True)
         return list(res.get("data") or [])
 
+    def list_fillers(self) -> List[Dict[str, Any]]:
+        res = self._request_json("GET", "/admin/assets/fillers", require_auth=True)
+        return list(res.get("data") or [])
+
+    def list_others(self) -> List[Dict[str, Any]]:
+        res = self._request_json("GET", "/admin/assets/others", require_auth=True)
+        return list(res.get("data") or [])
+
     def list_wrappings(self) -> List[Dict[str, Any]]:
         res = self._request_json("GET", "/admin/assets/wrappings", require_auth=True)
         return list(res.get("data") or [])
@@ -383,6 +411,14 @@ class BloomCraftApiClient:
         res = self._request_json("POST", "/admin/assets/flowers", payload, require_auth=True)
         return dict(res.get("data") or {})
 
+    def create_filler(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        res = self._request_json("POST", "/admin/assets/fillers", payload, require_auth=True)
+        return dict(res.get("data") or {})
+
+    def create_other(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        res = self._request_json("POST", "/admin/assets/others", payload, require_auth=True)
+        return dict(res.get("data") or {})
+
     def create_wrapping(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         res = self._request_json("POST", "/admin/assets/wrappings", payload, require_auth=True)
         return dict(res.get("data") or {})
@@ -405,33 +441,39 @@ def _find_thumbnail(thumbs_dir: Path, stem_key: str) -> Optional[Path]:
     return None
 
 
-def scan_flowers(flowers_dir: Path) -> Tuple[List[FlowerItem], List[str]]:
+def scan_single_image_assets(
+    asset_dir: Path,
+    label: str,
+    overrides: Dict[str, Dict[str, Any]],
+    default_unit_price: int,
+    default_height_px: int,
+) -> Tuple[List[FlowerItem], List[str]]:
     items: List[FlowerItem] = []
     warnings: List[str] = []
 
-    if not flowers_dir.is_dir():
-        warnings.append(f"Folder bunga tidak ditemukan: {flowers_dir}")
+    if not asset_dir.is_dir():
+        warnings.append(f"Folder {label} tidak ditemukan (dilewati): {asset_dir}")
         return items, warnings
 
-    thumbs_dir = flowers_dir / FLOWER_THUMBS_SUBDIR
+    thumbs_dir = asset_dir / THUMBS_SUBDIR
 
-    for entry in sorted(flowers_dir.iterdir()):
+    for entry in sorted(asset_dir.iterdir()):
         if entry.name.startswith(".") or entry.is_dir():
             continue
 
         err = validate_canvas_image_file(entry)
         if err:
-            warnings.append(f"[SKIP bunga] {entry.name}: {err}")
+            warnings.append(f"[SKIP {label}] {entry.name}: {err}")
             continue
 
         key = normalize_key(entry.stem)
-        override = FLOWER_OVERRIDES.get(key, {})
+        override = overrides.get(key, {})
 
         thumb_path = _find_thumbnail(thumbs_dir, key)
         if thumb_path:
             thumb_err = validate_canvas_image_file(thumb_path)
             if thumb_err:
-                warnings.append(f"[WARN thumbnail bunga] {thumb_path.name}: {thumb_err} (diabaikan)")
+                warnings.append(f"[WARN thumbnail {label}] {thumb_path.name}: {thumb_err} (diabaikan)")
                 thumb_path = None
 
         items.append(
@@ -440,8 +482,8 @@ def scan_flowers(flowers_dir: Path) -> Tuple[List[FlowerItem], List[str]]:
                 name=str(override.get("name") or humanize_name(entry.stem))[:150],
                 image_path=entry,
                 thumbnail_path=thumb_path,
-                unit_price=int(override.get("unitPrice", DEFAULT_FLOWER_UNIT_PRICE)),
-                default_height_px=int(override.get("defaultHeightPx", DEFAULT_FLOWER_HEIGHT_PX)),
+                unit_price=int(override.get("unitPrice", default_unit_price)),
+                default_height_px=int(override.get("defaultHeightPx", default_height_px)),
                 is_active=bool(override.get("isActive", DEFAULT_IS_ACTIVE)),
             )
         )
@@ -586,6 +628,8 @@ def scan_wrappings(wrappings_dir: Path) -> Tuple[List[WrappingItem], List[str]]:
 def main() -> int:
     root_dir = Path(ASSETS_ROOT_DIR).expanduser().resolve()
     flowers_dir = root_dir / FLOWERS_SUBDIR
+    fillers_dir = root_dir / FILLERS_SUBDIR
+    others_dir = root_dir / OTHERS_SUBDIR
     wrappings_dir = root_dir / WRAPPINGS_SUBDIR
 
     print("=" * 64)
@@ -595,31 +639,45 @@ def main() -> int:
     print(f"Admin Email     : {ADMIN_EMAIL}")
     print(f"Folder Aset     : {root_dir}")
     print(f"  - Bunga       : {flowers_dir}")
+    print(f"  - Filler      : {fillers_dir}")
+    print(f"  - Others      : {others_dir}")
     print(f"  - Wrapping    : {wrappings_dir}")
     print(f"Mode Dry Run    : {DRY_RUN}")
     print(f"Skip Existing   : {SKIP_EXISTING}")
     print("-" * 64)
 
-    flowers, flower_warnings = scan_flowers(flowers_dir)
+    flowers, flower_warnings = scan_single_image_assets(
+        flowers_dir, "bunga", FLOWER_OVERRIDES, DEFAULT_FLOWER_UNIT_PRICE, DEFAULT_FLOWER_HEIGHT_PX
+    )
+    fillers, filler_warnings = scan_single_image_assets(
+        fillers_dir, "filler", FILLER_OVERRIDES, DEFAULT_FILLER_UNIT_PRICE, DEFAULT_FILLER_HEIGHT_PX
+    )
+    others, other_warnings = scan_single_image_assets(
+        others_dir, "others", OTHER_OVERRIDES, DEFAULT_OTHER_UNIT_PRICE, DEFAULT_OTHER_HEIGHT_PX
+    )
     wrappings, wrapping_warnings = scan_wrappings(wrappings_dir)
 
-    for warn in flower_warnings + wrapping_warnings:
+    for warn in flower_warnings + filler_warnings + other_warnings + wrapping_warnings:
         print(f"  {warn}")
 
-    print(f"\nDitemukan {len(flowers)} aset bunga dan {len(wrappings)} aset wrapping siap diproses.")
+    print(
+        f"\nDitemukan {len(flowers)} bunga, {len(fillers)} filler, "
+        f"{len(others)} others, dan {len(wrappings)} wrapping siap diproses."
+    )
 
-    if not flowers and not wrappings:
+    if not flowers and not fillers and not others and not wrappings:
         print("\nTidak ada aset valid untuk diunggah. Pastikan folder dan file .png/.webp sudah tersedia.")
         return 1
 
     if DRY_RUN:
-        print("\n[DRY RUN] Daftar bunga yang akan diunggah:")
-        for item in flowers:
-            thumb_info = f" | thumb={item.thumbnail_path.name}" if item.thumbnail_path else ""
-            print(
-                f"  - {item.name} | file={item.image_path.name}{thumb_info} "
-                f"| price={item.unit_price} | height={item.default_height_px}px"
-            )
+        for label, group in [("bunga", flowers), ("filler", fillers), ("others", others)]:
+            print(f"\n[DRY RUN] Daftar {label} yang akan diunggah:")
+            for item in group:
+                thumb_info = f" | thumb={item.thumbnail_path.name}" if item.thumbnail_path else ""
+                print(
+                    f"  - {item.name} | file={item.image_path.name}{thumb_info} "
+                    f"| price={item.unit_price} | height={item.default_height_px}px"
+                )
         print("\n[DRY RUN] Daftar wrapping yang akan diunggah:")
         for item in wrappings:
             print(
@@ -637,74 +695,78 @@ def main() -> int:
     )
 
     stats = {
-        "flowers_created": 0,
-        "flowers_skipped": 0,
-        "flowers_failed": 0,
-        "wrappings_created": 0,
-        "wrappings_skipped": 0,
-        "wrappings_failed": 0,
+        "flowers_created": 0, "flowers_skipped": 0, "flowers_failed": 0,
+        "fillers_created": 0, "fillers_skipped": 0, "fillers_failed": 0,
+        "others_created": 0, "others_skipped": 0, "others_failed": 0,
+        "wrappings_created": 0, "wrappings_skipped": 0, "wrappings_failed": 0,
     }
 
     try:
-        print("\n[1/4] Login admin...")
+        print("\n[1/6] Login admin...")
         login_data = client.login(ADMIN_EMAIL, ADMIN_PASSWORD)
         admin_info = login_data.get("admin") or {}
         print(f"  Berhasil login sebagai: {admin_info.get('name', ADMIN_EMAIL)} ({admin_info.get('role', 'admin')})")
 
         existing_flower_names = set()
+        existing_filler_names = set()
+        existing_other_names = set()
         existing_wrapping_names = set()
         if SKIP_EXISTING:
-            print("\n[2/4] Memuat daftar aset yang sudah ada untuk cek duplikasi...")
-            existing_flower_names = {
-                normalize_key(str(row.get("name", ""))) for row in client.list_flowers()
-            }
-            existing_wrapping_names = {
-                normalize_key(str(row.get("name", ""))) for row in client.list_wrappings()
-            }
+            print("\n[2/6] Memuat daftar aset yang sudah ada untuk cek duplikasi...")
+            existing_flower_names = {normalize_key(str(r.get("name", ""))) for r in client.list_flowers()}
+            existing_filler_names = {normalize_key(str(r.get("name", ""))) for r in client.list_fillers()}
+            existing_other_names = {normalize_key(str(r.get("name", ""))) for r in client.list_others()}
+            existing_wrapping_names = {normalize_key(str(r.get("name", ""))) for r in client.list_wrappings()}
             print(
                 f"  Aset eksisting: {len(existing_flower_names)} bunga, "
+                f"{len(existing_filler_names)} filler, {len(existing_other_names)} others, "
                 f"{len(existing_wrapping_names)} wrapping."
             )
         else:
-            print("\n[2/4] Cek duplikasi dilewati (SKIP_EXISTING = False).")
+            print("\n[2/6] Cek duplikasi dilewati (SKIP_EXISTING = False).")
 
-        # --- SEED FLOWERS ---
-        print(f"\n[3/4] Memproses {len(flowers)} aset bunga...")
-        for idx, flower in enumerate(flowers, start=1):
-            prefix = f"  [{idx}/{len(flowers)}] Bunga '{flower.name}'"
-            if SKIP_EXISTING and normalize_key(flower.name) in existing_flower_names:
-                print(f"{prefix} -> SKIP (sudah ada di API)")
-                stats["flowers_skipped"] += 1
-                continue
+        single_groups = [
+            ("[3/6]", "Bunga", "flowers", flowers, existing_flower_names, client.create_flower, "flowers"),
+            ("[4/6]", "Filler", "fillers", fillers, existing_filler_names, client.create_filler, "fillers"),
+            ("[5/6]", "Other", "others", others, existing_other_names, client.create_other, "others"),
+        ]
+        for step_tag, label, upload_folder, group_items, existing_names, create_fn, stat_prefix in single_groups:
+            print(f"\n{step_tag} Memproses {len(group_items)} aset {label.lower()}...")
+            for idx, item in enumerate(group_items, start=1):
+                prefix = f"  [{idx}/{len(group_items)}] {label} '{item.name}'"
+                if SKIP_EXISTING and normalize_key(item.name) in existing_names:
+                    print(f"{prefix} -> SKIP (sudah ada di API)")
+                    stats[f"{stat_prefix}_skipped"] += 1
+                    continue
 
-            try:
-                uploaded_main = client.upload_media(flower.image_path, folder="flowers")
-                thumbnail_url: Optional[str] = None
-                if flower.thumbnail_path:
-                    uploaded_thumb = client.upload_media(flower.thumbnail_path, folder="flowers")
-                    thumbnail_url = uploaded_thumb["url"]
+                try:
+                    uploaded_main = client.upload_media(item.image_path, folder=upload_folder)
+                    thumbnail_url: Optional[str] = None
+                    if item.thumbnail_path:
+                        uploaded_thumb = client.upload_media(item.thumbnail_path, folder=upload_folder)
+                        thumbnail_url = uploaded_thumb["url"]
 
-                payload = {
-                    "name": flower.name,
-                    "imageUrl": uploaded_main["url"],
-                    "thumbnailUrl": thumbnail_url,
-                    "unitPrice": flower.unit_price,
-                    "defaultHeightPx": flower.default_height_px,
-                    "isActive": flower.is_active,
-                }
-                created = client.create_flower(payload)
-                existing_flower_names.add(normalize_key(flower.name))
-                stats["flowers_created"] += 1
-                print(
-                    f"{prefix} -> OK (id={created.get('id')}, "
-                    f"{uploaded_main.get('width')}x{uploaded_main.get('height')}px)"
-                )
-            except (ApiError, RuntimeError) as exc:
-                stats["flowers_failed"] += 1
-                print(f"{prefix} -> GAGAL: {exc}")
+                    payload = {
+                        "name": item.name,
+                        "imageUrl": uploaded_main["url"],
+                        "thumbnailUrl": thumbnail_url,
+                        "unitPrice": item.unit_price,
+                        "defaultHeightPx": item.default_height_px,
+                        "isActive": item.is_active,
+                    }
+                    created = create_fn(payload)
+                    existing_names.add(normalize_key(item.name))
+                    stats[f"{stat_prefix}_created"] += 1
+                    print(
+                        f"{prefix} -> OK (id={created.get('id')}, "
+                        f"{uploaded_main.get('width')}x{uploaded_main.get('height')}px)"
+                    )
+                except (ApiError, RuntimeError) as exc:
+                    stats[f"{stat_prefix}_failed"] += 1
+                    print(f"{prefix} -> GAGAL: {exc}")
 
         # --- SEED WRAPPINGS ---
-        print(f"\n[4/4] Memproses {len(wrappings)} aset wrapping...")
+        print(f"\n[6/6] Memproses {len(wrappings)} aset wrapping...")
         for idx, wrapping in enumerate(wrappings, start=1):
             prefix = f"  [{idx}/{len(wrappings)}] Wrapping '{wrapping.name}'"
             if SKIP_EXISTING and normalize_key(wrapping.name) in existing_wrapping_names:
@@ -762,12 +824,25 @@ def main() -> int:
         f"{stats['flowers_skipped']} dilewati | {stats['flowers_failed']} gagal"
     )
     print(
+        f"Filler   : {stats['fillers_created']} berhasil | "
+        f"{stats['fillers_skipped']} dilewati | {stats['fillers_failed']} gagal"
+    )
+    print(
+        f"Others   : {stats['others_created']} berhasil | "
+        f"{stats['others_skipped']} dilewati | {stats['others_failed']} gagal"
+    )
+    print(
         f"Wrapping : {stats['wrappings_created']} berhasil | "
         f"{stats['wrappings_skipped']} dilewati | {stats['wrappings_failed']} gagal"
     )
     print("=" * 64)
 
-    has_failures = (stats["flowers_failed"] + stats["wrappings_failed"]) > 0
+    has_failures = (
+        stats["flowers_failed"]
+        + stats["fillers_failed"]
+        + stats["others_failed"]
+        + stats["wrappings_failed"]
+    ) > 0
     return 1 if has_failures else 0
 
 

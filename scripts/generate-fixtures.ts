@@ -14,6 +14,18 @@ async function generateFixtures(): Promise<void> {
     .toFile(path.join(fixturesDir, 'bunga-valid.png'));
 
   await sharp({
+    create: { width: 250, height: 350, channels: 4, background: { r: 74, g: 163, b: 102, alpha: 0.85 } },
+  })
+    .png()
+    .toFile(path.join(fixturesDir, 'filler-valid.png'));
+
+  await sharp({
+    create: { width: 250, height: 250, channels: 4, background: { r: 234, g: 179, b: 8, alpha: 0.9 } },
+  })
+    .png()
+    .toFile(path.join(fixturesDir, 'other-valid.png'));
+
+  await sharp({
     create: { width: 800, height: 1000, channels: 4, background: { r: 244, g: 180, b: 196, alpha: 0.7 } },
   })
     .png()

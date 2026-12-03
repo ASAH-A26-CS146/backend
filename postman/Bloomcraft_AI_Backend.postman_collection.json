@@ -338,7 +338,127 @@
           }
         },
         {
-          "name": "02 - Upload Gambar Wrapping Depan PNG Valid (201)",
+          "name": "02 - Upload Gambar Filler PNG Transparan Valid (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Upload PNG filler valid dan simpan uploadedFillerUrl\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.mimeType).to.eql(\"image/png\");",
+                  "  pm.collectionVariables.set(\"uploadedFillerUrl\", json.data.url); pm.environment.set(\"uploadedFillerUrl\", json.data.url);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "folder",
+                  "value": "fillers",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "postman/fixtures/filler-valid.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/media/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "media",
+                "upload"
+              ]
+            },
+            "description": "Upload PNG transparan valid untuk aset filler."
+          }
+        },
+        {
+          "name": "03 - Upload Gambar Other PNG Transparan Valid (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Upload PNG other valid dan simpan uploadedOtherUrl\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.mimeType).to.eql(\"image/png\");",
+                  "  pm.collectionVariables.set(\"uploadedOtherUrl\", json.data.url); pm.environment.set(\"uploadedOtherUrl\", json.data.url);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "folder",
+                  "value": "others",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "postman/fixtures/other-valid.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/media/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "media",
+                "upload"
+              ]
+            },
+            "description": "Upload PNG transparan valid untuk aset others."
+          }
+        },
+        {
+          "name": "04 - Upload Gambar Wrapping Depan PNG Valid (201)",
           "event": [
             {
               "listen": "test",
@@ -398,7 +518,7 @@
           }
         },
         {
-          "name": "03 - Upload Gambar Wrapping Belakang Dimensi Identik Valid (201)",
+          "name": "05 - Upload Gambar Wrapping Belakang Dimensi Identik Valid (201)",
           "event": [
             {
               "listen": "test",
@@ -458,7 +578,7 @@
           }
         },
         {
-          "name": "04 - Upload Gambar Wrapping Belakang Dimensi Berbeda (201)",
+          "name": "06 - Upload Gambar Wrapping Belakang Dimensi Berbeda (201)",
           "event": [
             {
               "listen": "test",
@@ -518,7 +638,7 @@
           }
         },
         {
-          "name": "05 - Tolak Upload Format JPEG ke Folder Bunga (415)",
+          "name": "07 - Tolak Upload Format JPEG ke Folder Bunga (415)",
           "event": [
             {
               "listen": "test",
@@ -575,7 +695,7 @@
           }
         },
         {
-          "name": "06 - Tolak Upload File Palsu MIME Spoofing (415)",
+          "name": "08 - Tolak Upload File Palsu MIME Spoofing (415)",
           "event": [
             {
               "listen": "test",
@@ -632,7 +752,7 @@
           }
         },
         {
-          "name": "07 - Tolak Upload File Melebihi Batas 5MB (413)",
+          "name": "09 - Tolak Upload File Melebihi Batas 5MB (413)",
           "event": [
             {
               "listen": "test",
@@ -692,7 +812,7 @@
       ]
     },
     {
-      "name": "03 - Siklus CRUD Aset Kanvas Bunga dan Wrapping",
+      "name": "03 - Siklus CRUD Aset Kanvas Bunga, Filler, Others, dan Wrapping",
       "item": [
         {
           "name": "01 - Tambah Aset Bunga Baru (201)",
@@ -1065,7 +1185,389 @@
           }
         },
         {
-          "name": "09 - Tolak Pembuatan Wrapping dengan Dimensi Depan dan Belakang Berbeda (422)",
+          "name": "09 - Tambah Aset Filler Baru (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Filler tersimpan dengan defaultHeightPx 140 dan simpan fillerId\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.defaultHeightPx).to.eql(140);",
+                  "  pm.collectionVariables.set(\"fillerId\", json.data.id); pm.environment.set(\"fillerId\", json.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/fillers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "fillers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Eucalyptus QA\",\n  \"imageUrl\": \"{{uploadedFillerUrl}}\",\n  \"unitPrice\": 10000,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 - Verifikasi Filler Muncul di Endpoint Publik Customer (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Filler aktif muncul di endpoint publik customer\", function () {",
+                  "  const id = (pm.collectionVariables.get(\"fillerId\") || pm.environment.get(\"fillerId\"));",
+                  "  pm.expect(pm.response.json().data.some((f) => f.id === id)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets/fillers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "fillers"
+              ]
+            }
+          }
+        },
+        {
+          "name": "11 - Perbarui Aset Filler (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Harga aset filler berhasil diperbarui\", function () {",
+                  "  pm.expect(pm.response.json().data.unitPrice).to.eql(12500);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/fillers/{{fillerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "fillers",
+                "{{fillerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Eucalyptus Premium QA\",\n  \"imageUrl\": \"{{uploadedFillerUrl}}\",\n  \"unitPrice\": 12500,\n  \"defaultHeightPx\": 145,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12 - Hapus Aset Filler (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Penghapusan aset filler berhasil\", function () {",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/fillers/{{fillerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "fillers",
+                "{{fillerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "13 - Tambah Aset Other Baru (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Other tersimpan dengan defaultHeightPx 120 dan simpan otherId\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.defaultHeightPx).to.eql(120);",
+                  "  pm.collectionVariables.set(\"otherId\", json.data.id); pm.environment.set(\"otherId\", json.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/others",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "others"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pita Satin QA\",\n  \"imageUrl\": \"{{uploadedOtherUrl}}\",\n  \"unitPrice\": 8000,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 - Verifikasi Other Muncul di Endpoint Publik Customer (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Other aktif muncul di endpoint publik customer\", function () {",
+                  "  const id = (pm.collectionVariables.get(\"otherId\") || pm.environment.get(\"otherId\"));",
+                  "  pm.expect(pm.response.json().data.some((o) => o.id === id)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets/others",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "others"
+              ]
+            }
+          }
+        },
+        {
+          "name": "15 - Perbarui Aset Other (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Harga aset other berhasil diperbarui\", function () {",
+                  "  pm.expect(pm.response.json().data.unitPrice).to.eql(9500);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/others/{{otherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "others",
+                "{{otherId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pita Satin Premium QA\",\n  \"imageUrl\": \"{{uploadedOtherUrl}}\",\n  \"unitPrice\": 9500,\n  \"defaultHeightPx\": 125,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 - Hapus Aset Other (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP harus 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Penghapusan aset other berhasil\", function () {",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/assets/others/{{otherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "others",
+                "{{otherId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "17 - Tolak Pembuatan Wrapping dengan Dimensi Depan dan Belakang Berbeda (422)",
           "event": [
             {
               "listen": "test",
@@ -1122,7 +1624,7 @@
           }
         },
         {
-          "name": "10 - Tolak URL Eksternal SSRF ke IP Lokal atau Metadata AWS (422)",
+          "name": "18 - Tolak URL Eksternal SSRF ke IP Lokal atau Metadata AWS (422)",
           "event": [
             {
               "listen": "test",
@@ -1176,7 +1678,7 @@
           }
         },
         {
-          "name": "11 - Tambah Aset Wrapping dengan Dimensi Identik dan Opacity Layer Depan Valid (201)",
+          "name": "19 - Tambah Aset Wrapping dengan Dimensi Identik dan Opacity Layer Depan Valid (201)",
           "event": [
             {
               "listen": "test",
@@ -1233,7 +1735,7 @@
           }
         },
         {
-          "name": "12 - Verifikasi Wrapping dan Opacity Layer Depan Muncul di Endpoint Publik Customer (200)",
+          "name": "20 - Verifikasi Wrapping dan Opacity Layer Depan Muncul di Endpoint Publik Customer (200)",
           "event": [
             {
               "listen": "test",
@@ -1272,7 +1774,7 @@
           }
         },
         {
-          "name": "13 - Perbarui Aset Wrapping dan Opacity Layer Depan (200)",
+          "name": "21 - Perbarui Aset Wrapping dan Opacity Layer Depan (200)",
           "event": [
             {
               "listen": "test",
@@ -1329,7 +1831,7 @@
           }
         },
         {
-          "name": "14 - Hapus Aset Wrapping (200)",
+          "name": "22 - Hapus Aset Wrapping (200)",
           "event": [
             {
               "listen": "test",

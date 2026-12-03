@@ -14,6 +14,24 @@ export const flowerPayloadSchema = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
+export const fillerPayloadSchema = z.object({
+  name: safeString('name', 1, 150),
+  imageUrl: safeUrl('imageUrl'),
+  thumbnailUrl: safeUrl('thumbnailUrl').nullable().optional(),
+  unitPrice: nonNegativeInt('unitPrice'),
+  defaultHeightPx: positiveInt('defaultHeightPx').optional().default(140),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const otherPayloadSchema = z.object({
+  name: safeString('name', 1, 150),
+  imageUrl: safeUrl('imageUrl'),
+  thumbnailUrl: safeUrl('thumbnailUrl').nullable().optional(),
+  unitPrice: nonNegativeInt('unitPrice'),
+  defaultHeightPx: positiveInt('defaultHeightPx').optional().default(120),
+  isActive: z.boolean().optional().default(true),
+});
+
 export const wrappingPayloadSchema = z.object({
   name: safeString('name', 1, 150),
   frontImageUrl: safeUrl('frontImageUrl'),
@@ -31,6 +49,8 @@ export const wrappingPayloadSchema = z.object({
 });
 
 export type FlowerPayload = z.infer<typeof flowerPayloadSchema>;
+export type FillerPayload = z.infer<typeof fillerPayloadSchema>;
+export type OtherPayload = z.infer<typeof otherPayloadSchema>;
 export type WrappingPayload = z.infer<typeof wrappingPayloadSchema>;
 
 export function serializeFlower(row: {
@@ -50,6 +70,50 @@ export function serializeFlower(row: {
     thumbnailUrl: row.thumbnailUrl ?? null,
     unitPrice: row.unitPrice,
     defaultHeightPx: row.defaultHeightPx ?? 150,
+    isActive: row.isActive,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeFiller(row: {
+  id: string;
+  name: string;
+  imageUrl: string;
+  thumbnailUrl: string | null;
+  unitPrice: number;
+  defaultHeightPx: number;
+  isActive: boolean;
+  updatedAt: Date;
+}) {
+  return {
+    id: row.id,
+    name: row.name,
+    imageUrl: row.imageUrl,
+    thumbnailUrl: row.thumbnailUrl ?? null,
+    unitPrice: row.unitPrice,
+    defaultHeightPx: row.defaultHeightPx ?? 140,
+    isActive: row.isActive,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeOther(row: {
+  id: string;
+  name: string;
+  imageUrl: string;
+  thumbnailUrl: string | null;
+  unitPrice: number;
+  defaultHeightPx: number;
+  isActive: boolean;
+  updatedAt: Date;
+}) {
+  return {
+    id: row.id,
+    name: row.name,
+    imageUrl: row.imageUrl,
+    thumbnailUrl: row.thumbnailUrl ?? null,
+    unitPrice: row.unitPrice,
+    defaultHeightPx: row.defaultHeightPx ?? 120,
     isActive: row.isActive,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -168,6 +232,148 @@ export async function deleteFlower(id: string) {
   }
 
   await prisma.flowerAsset.delete({ where: { id } });
+  await cleanupUnusedMediaUrl(existing.imageUrl);
+  await cleanupUnusedMediaUrl(existing.thumbnailUrl);
+}
+
+// --- FILLERS ---
+
+export async function listFillers(onlyActive: boolean) {
+  const rows = await prisma.fillerAsset.findMany({
+    where: onlyActive ? { isActive: true } : undefined,
+    orderBy: { createdAt: onlyActive ? 'asc' : 'desc' },
+  });
+  return rows.map(serializeFiller);
+}
+
+export async function createFiller(payload: FillerPayload) {
+  const created = await prisma.fillerAsset.create({
+    data: {
+      name: payload.name,
+      imageUrl: payload.imageUrl,
+      thumbnailUrl: payload.thumbnailUrl ?? null,
+      unitPrice: payload.unitPrice,
+      defaultHeightPx: payload.defaultHeightPx ?? 140,
+      isActive: payload.isActive ?? true,
+    },
+  });
+  return serializeFiller(created);
+}
+
+export async function updateFiller(id: string, payload: FillerPayload) {
+  const existing = await prisma.fillerAsset.findUnique({ where: { id } });
+  if (!existing) {
+    throw notFound('Aset filler tidak ditemukan.');
+  }
+
+  const updated = await prisma.fillerAsset.update({
+    where: { id },
+    data: {
+      name: payload.name,
+      imageUrl: payload.imageUrl,
+      thumbnailUrl: payload.thumbnailUrl ?? null,
+      unitPrice: payload.unitPrice,
+      defaultHeightPx: payload.defaultHeightPx ?? 140,
+      isActive: payload.isActive ?? existing.isActive,
+    },
+  });
+
+  if (existing.imageUrl !== updated.imageUrl) {
+    await cleanupUnusedMediaUrl(existing.imageUrl);
+  }
+  if (existing.thumbnailUrl && existing.thumbnailUrl !== updated.thumbnailUrl) {
+    await cleanupUnusedMediaUrl(existing.thumbnailUrl);
+  }
+
+  return serializeFiller(updated);
+}
+
+export async function toggleFillerStatus(id: string, isActive: boolean) {
+  const updated = await prisma.fillerAsset.update({
+    where: { id },
+    data: { isActive },
+  });
+  return serializeFiller(updated);
+}
+
+export async function deleteFiller(id: string) {
+  const existing = await prisma.fillerAsset.findUnique({ where: { id } });
+  if (!existing) {
+    throw notFound('Aset filler tidak ditemukan.');
+  }
+
+  await prisma.fillerAsset.delete({ where: { id } });
+  await cleanupUnusedMediaUrl(existing.imageUrl);
+  await cleanupUnusedMediaUrl(existing.thumbnailUrl);
+}
+
+// --- OTHERS ---
+
+export async function listOthers(onlyActive: boolean) {
+  const rows = await prisma.otherAsset.findMany({
+    where: onlyActive ? { isActive: true } : undefined,
+    orderBy: { createdAt: onlyActive ? 'asc' : 'desc' },
+  });
+  return rows.map(serializeOther);
+}
+
+export async function createOther(payload: OtherPayload) {
+  const created = await prisma.otherAsset.create({
+    data: {
+      name: payload.name,
+      imageUrl: payload.imageUrl,
+      thumbnailUrl: payload.thumbnailUrl ?? null,
+      unitPrice: payload.unitPrice,
+      defaultHeightPx: payload.defaultHeightPx ?? 120,
+      isActive: payload.isActive ?? true,
+    },
+  });
+  return serializeOther(created);
+}
+
+export async function updateOther(id: string, payload: OtherPayload) {
+  const existing = await prisma.otherAsset.findUnique({ where: { id } });
+  if (!existing) {
+    throw notFound('Aset other tidak ditemukan.');
+  }
+
+  const updated = await prisma.otherAsset.update({
+    where: { id },
+    data: {
+      name: payload.name,
+      imageUrl: payload.imageUrl,
+      thumbnailUrl: payload.thumbnailUrl ?? null,
+      unitPrice: payload.unitPrice,
+      defaultHeightPx: payload.defaultHeightPx ?? 120,
+      isActive: payload.isActive ?? existing.isActive,
+    },
+  });
+
+  if (existing.imageUrl !== updated.imageUrl) {
+    await cleanupUnusedMediaUrl(existing.imageUrl);
+  }
+  if (existing.thumbnailUrl && existing.thumbnailUrl !== updated.thumbnailUrl) {
+    await cleanupUnusedMediaUrl(existing.thumbnailUrl);
+  }
+
+  return serializeOther(updated);
+}
+
+export async function toggleOtherStatus(id: string, isActive: boolean) {
+  const updated = await prisma.otherAsset.update({
+    where: { id },
+    data: { isActive },
+  });
+  return serializeOther(updated);
+}
+
+export async function deleteOther(id: string) {
+  const existing = await prisma.otherAsset.findUnique({ where: { id } });
+  if (!existing) {
+    throw notFound('Aset other tidak ditemukan.');
+  }
+
+  await prisma.otherAsset.delete({ where: { id } });
   await cleanupUnusedMediaUrl(existing.imageUrl);
   await cleanupUnusedMediaUrl(existing.thumbnailUrl);
 }
