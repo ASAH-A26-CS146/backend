@@ -43,7 +43,7 @@ const rawEnvSchema = z
     AI_SERVICE_URL: z.string().optional(),
     AI_SERVICE_INTERNAL_URL: z.string().optional(),
     AI_SERVICE_API_KEY: z.string().optional().default(''),
-    AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(30000),
+    AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(100).max(120000).default(20000),
 
     MAX_UPLOAD_SIZE_BYTES: z.coerce.number().int().min(1024).default(5242880),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
@@ -107,6 +107,7 @@ export interface AppEnv {
   AWS_ACCESS_KEY_ID: string;
   AWS_SECRET_ACCESS_KEY: string;
   S3_ENDPOINT: string;
+  AI_SERVICE_BASE_URL: string;
   AI_SERVICE_INTERNAL_URL: string;
   AI_SERVICE_API_KEY: string;
   AI_SERVICE_TIMEOUT_MS: number;
@@ -135,6 +136,16 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
   const s3BaseUrlRaw = d.AWS_S3_PUBLIC_BASE_URL || `${d.APP_BASE_URL}/uploads`;
   const s3BaseUrl = s3BaseUrlRaw.endsWith('/') ? s3BaseUrlRaw.slice(0, -1) : s3BaseUrlRaw;
 
+  const rawAiUrl = (
+    d.AI_SERVICE_URL ||
+    d.AI_SERVICE_INTERNAL_URL ||
+    'http://127.0.0.1:8000'
+  ).replace(/\/+$/, '');
+  const aiServiceBaseUrl = rawAiUrl.replace(/\/api\/v1\/chat$/i, '');
+  const aiServiceInternalUrl = /\/api\/v1\/chat$/i.test(rawAiUrl)
+    ? rawAiUrl
+    : `${aiServiceBaseUrl}/api/v1/chat`;
+
   const resolved: AppEnv = {
     NODE_ENV: d.NODE_ENV,
     PORT: d.PORT,
@@ -155,8 +166,8 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
     AWS_ACCESS_KEY_ID: d.AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY: d.AWS_SECRET_ACCESS_KEY,
     S3_ENDPOINT: d.S3_ENDPOINT,
-    AI_SERVICE_INTERNAL_URL:
-      d.AI_SERVICE_URL || d.AI_SERVICE_INTERNAL_URL || 'http://localhost:8000/api/v1/chat',
+    AI_SERVICE_BASE_URL: aiServiceBaseUrl,
+    AI_SERVICE_INTERNAL_URL: aiServiceInternalUrl,
     AI_SERVICE_API_KEY: d.AI_SERVICE_API_KEY,
     AI_SERVICE_TIMEOUT_MS: d.AI_SERVICE_TIMEOUT_MS,
     MAX_UPLOAD_SIZE_BYTES: d.MAX_UPLOAD_SIZE_BYTES,

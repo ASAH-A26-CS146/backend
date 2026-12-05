@@ -16,6 +16,7 @@ import { adminCatalogRouter, publicCatalogRouter } from './modules/catalog/catal
 import { adminWorkshopsRouter, publicWorkshopsRouter } from './modules/workshops/workshops.routes';
 import { adminSettingsRouter, publicSettingsRouter } from './modules/settings/settings.routes';
 import { chatRouter } from './modules/chat/chat.routes';
+import { aiRouter } from './modules/ai/ai.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -69,6 +70,7 @@ export function createApp(): Express {
   api.use('/workshops', publicWorkshopsRouter);
   api.use('/settings', publicSettingsRouter);
   api.use('/chat', chatRouter);
+  api.use('/ai', aiRouter);
   api.use('/admin/auth', createAuthRouter());
   api.use('/admin/media', mediaRouter);
   api.use('/admin/assets', adminAssetsRouter);

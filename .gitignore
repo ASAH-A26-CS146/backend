@@ -33,3 +33,6 @@ docker-compose.local.yml
 scripts/backup-db-to-s3.sh
 postman/.postman/
 postman/postman/
+
+# Repo eksternal ai-service (dikelola terpisah agar riwayat Git tetap utuh)
+ai-service/
