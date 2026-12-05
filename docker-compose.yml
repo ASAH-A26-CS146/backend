@@ -56,6 +56,7 @@ services:
         required: false
     environment:
       STORE_SETTINGS_URL: http://backend:3000/api/v1/settings
+      CATALOG_API_URL: http://backend:3000/api/v1/catalog
     depends_on:
       backend:
         condition: service_healthy
