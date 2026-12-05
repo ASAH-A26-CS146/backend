@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -595,6 +595,116 @@ async function main() {
       update: {},
       create: workshop,
     });
+  }
+
+  // --- BACKFILL BUILDER PRESET UNTUK PRODUK KATALOG YANG BELUM PUNYA PRESET ---
+  const [activeWrappings, activeFlowers, activeFillers, productsWithoutPreset] = await Promise.all([
+    prisma.wrappingAsset.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.flowerAsset.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.fillerAsset.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.catalogProduct.findMany({
+      where: { builderPreset: { equals: Prisma.DbNull } },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+
+  if (productsWithoutPreset.length > 0 && (activeWrappings.length > 0 || activeFlowers.length > 0)) {
+    const pickBestMatch = <T extends { id: string; name: string }>(
+      pool: T[],
+      hintText: string,
+      fallbackIndex: number,
+    ): T | null => {
+      if (pool.length === 0) return null;
+      const tokens = hintText
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 3);
+      let best: T | null = null;
+      let bestScore = 0;
+      for (const item of pool) {
+        const lowerName = item.name.toLowerCase();
+        const score = tokens.reduce((acc, tok) => (lowerName.includes(tok) ? acc + 1 : acc), 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+      return best ?? pool[fallbackIndex % pool.length];
+    };
+
+    const flowerLayout = [
+      { x: 250, y: 175, scale: 1.0, rotation: 0, zIndex: 4 },
+      { x: 205, y: 195, scale: 0.95, rotation: -16, zIndex: 3 },
+      { x: 295, y: 195, scale: 0.95, rotation: 16, zIndex: 3 },
+    ];
+    const fillerLayout = [
+      { x: 180, y: 210, scale: 0.9, rotation: -24, zIndex: 1 },
+      { x: 320, y: 210, scale: 0.9, rotation: 24, zIndex: 1 },
+    ];
+
+    for (let idx = 0; idx < productsWithoutPreset.length; idx += 1) {
+      const product = productsWithoutPreset[idx];
+      const wrappingHint = `${product.wrappingColor} ${product.tags.join(' ')}`;
+      const chosenWrapping = pickBestMatch(activeWrappings, wrappingHint, idx);
+
+      const flowerNames = Array.isArray(product.flowersIncluded)
+        ? product.flowersIncluded
+            .map((f) => (f && typeof f === 'object' && 'name' in f ? String((f as { name?: unknown }).name || '') : ''))
+            .join(' ')
+        : '';
+
+      const items: Array<{
+        type: 'flower' | 'filler' | 'other';
+        assetId: string;
+        x: number;
+        y: number;
+        scale: number;
+        rotation: number;
+        zIndex: number;
+      }> = [];
+
+      if (activeFlowers.length > 0) {
+        const primaryFlower = pickBestMatch(activeFlowers, `${flowerNames} ${product.name}`, idx);
+        const secondaryFlower = activeFlowers[(idx + 1) % activeFlowers.length];
+        flowerLayout.forEach((pos, posIdx) => {
+          const asset = posIdx === 0 ? primaryFlower : (secondaryFlower ?? primaryFlower);
+          if (asset) {
+            items.push({
+              type: 'flower',
+              assetId: asset.id,
+              ...pos,
+            });
+          }
+        });
+      }
+
+      if (activeFillers.length > 0) {
+        const chosenFiller = pickBestMatch(activeFillers, `${flowerNames} ${product.tags.join(' ')}`, idx);
+        if (chosenFiller) {
+          fillerLayout.forEach((pos) => {
+            items.push({
+              type: 'filler',
+              assetId: chosenFiller.id,
+              ...pos,
+            });
+          });
+        }
+      }
+
+      await prisma.catalogProduct.update({
+        where: { id: product.id },
+        data: {
+          builderPreset: {
+            wrappingId: chosenWrapping?.id ?? null,
+            items,
+          } as Prisma.InputJsonValue,
+        },
+      });
+    }
+
+    console.log(
+      `Backfill builderPreset selesai untuk ${productsWithoutPreset.length} produk katalog.`,
+    );
   }
 
   console.log('Database seeding selesai (idempoten).');
