@@ -150,8 +150,42 @@ async function enrichRecommendedProducts(
       .map((id) => byId.get(id))
       .filter((item): item is ReturnType<typeof serializeCatalogProduct> => Boolean(item));
 
+    // Sinkronkan builderPreset dari baseProductId ke cta.canvasBuilder.initialConfig
+    let enrichedCta = data.cta;
+    if (
+      data.cta &&
+      typeof data.cta === 'object' &&
+      'canvasBuilder' in data.cta &&
+      (data.cta as Record<string, unknown>).canvasBuilder &&
+      typeof (data.cta as Record<string, unknown>).canvasBuilder === 'object'
+    ) {
+      const ctaObj = data.cta as Record<string, unknown>;
+      const canvasBuilder = ctaObj.canvasBuilder as Record<string, unknown>;
+      const initialConfig =
+        canvasBuilder.initialConfig && typeof canvasBuilder.initialConfig === 'object'
+          ? (canvasBuilder.initialConfig as Record<string, unknown>)
+          : {};
+      const baseProductId =
+        typeof initialConfig.baseProductId === 'string'
+          ? initialConfig.baseProductId
+          : orderedProducts[0]?.id;
+      const baseProduct = baseProductId ? byId.get(baseProductId) : undefined;
+
+      enrichedCta = {
+        ...ctaObj,
+        canvasBuilder: {
+          ...canvasBuilder,
+          initialConfig: {
+            ...initialConfig,
+            builderPreset: baseProduct?.builderPreset ?? null,
+          },
+        },
+      };
+    }
+
     return {
       ...data,
+      ...(enrichedCta !== undefined ? { cta: enrichedCta } : {}),
       recommendedProducts: orderedProducts,
     };
   } catch (err) {

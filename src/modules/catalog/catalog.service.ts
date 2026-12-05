@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { cleanupUnusedMediaUrl } from '../media/media.service';
@@ -8,6 +9,32 @@ import { nonNegativeInt, positiveInt, safeString, safeUrl } from '../../utils/va
 const flowerIncludedSchema = z.object({
   name: safeString('flowersIncluded.name', 1, 150),
   quantity: positiveInt('flowersIncluded.quantity'),
+});
+
+export const builderPresetItemSchema = z.object({
+  type: z.enum(['flower', 'filler', 'other'], {
+    errorMap: () => ({ message: 'builderPreset.items.type harus flower, filler, atau other' }),
+  }),
+  assetId: safeString('builderPreset.items.assetId', 1, 100),
+  x: z.number({ invalid_type_error: 'x harus berupa angka' }).finite('x harus angka valid'),
+  y: z.number({ invalid_type_error: 'y harus berupa angka' }).finite('y harus angka valid'),
+  scale: z
+    .number({ invalid_type_error: 'scale harus berupa angka' })
+    .finite('scale harus angka valid')
+    .positive('scale harus lebih besar dari 0')
+    .optional()
+    .default(1),
+  rotation: z
+    .number({ invalid_type_error: 'rotation harus berupa angka' })
+    .finite('rotation harus angka valid')
+    .optional()
+    .default(0),
+  zIndex: z.number().int('zIndex harus bilangan bulat').optional(),
+});
+
+export const builderPresetSchema = z.object({
+  wrappingId: safeString('builderPreset.wrappingId', 1, 100).nullable().optional(),
+  items: z.array(builderPresetItemSchema).default([]),
 });
 
 export const catalogPayloadSchema = z.object({
@@ -44,6 +71,7 @@ export const catalogPayloadSchema = z.object({
     .min(1, 'flowersIncluded minimal memiliki 1 item'),
   wrappingColor: safeString('wrappingColor', 1, 150),
   size: safeString('size', 1, 150),
+  builderPreset: builderPresetSchema.nullable().optional(),
   isActive: z.boolean().optional().default(true),
 });
 
@@ -65,6 +93,7 @@ export function serializeCatalogProduct(row: {
   flowersIncluded: unknown;
   wrappingColor: string;
   size: string;
+  builderPreset?: unknown;
   isActive: boolean;
   updatedAt: Date;
 }) {
@@ -84,6 +113,7 @@ export function serializeCatalogProduct(row: {
     flowersIncluded: Array.isArray(row.flowersIncluded) ? row.flowersIncluded : [],
     wrappingColor: row.wrappingColor,
     size: row.size,
+    builderPreset: row.builderPreset ?? null,
     isActive: row.isActive,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -154,6 +184,10 @@ export async function createCatalogProduct(payload: CatalogPayload) {
       flowersIncluded: payload.flowersIncluded,
       wrappingColor: payload.wrappingColor,
       size: payload.size,
+      builderPreset:
+        payload.builderPreset === undefined || payload.builderPreset === null
+          ? Prisma.DbNull
+          : (payload.builderPreset as Prisma.InputJsonValue),
       isActive: payload.isActive ?? true,
     },
   });
@@ -186,6 +220,14 @@ export async function updateCatalogProduct(id: string, payload: CatalogPayload) 
       flowersIncluded: payload.flowersIncluded,
       wrappingColor: payload.wrappingColor,
       size: payload.size,
+      ...(payload.builderPreset !== undefined
+        ? {
+            builderPreset:
+              payload.builderPreset === null
+                ? Prisma.DbNull
+                : (payload.builderPreset as Prisma.InputJsonValue),
+          }
+        : {}),
       isActive: payload.isActive ?? existing.isActive,
     },
   });

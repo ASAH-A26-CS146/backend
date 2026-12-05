@@ -49,6 +49,13 @@ describe('Integrasi BloomCraft AI Service (/api/v1/ai/*)', () => {
       flowersIncluded: [{ name: 'Mawar Pink', quantity: 8 }],
       wrappingColor: 'Soft Pink',
       size: 'Medium',
+      builderPreset: {
+        wrappingId: 'wrp-pink',
+        items: [
+          { type: 'flower', assetId: 'flw-001', x: 240, y: 180, scale: 1.0, rotation: -10, zIndex: 2 },
+          { type: 'filler', assetId: 'flr-001', x: 200, y: 210, scale: 0.9, rotation: 15, zIndex: 1 },
+        ],
+      },
       isActive: true,
       createdAt: now,
       updatedAt: now,
@@ -82,6 +89,17 @@ describe('Integrasi BloomCraft AI Service (/api/v1/ai/*)', () => {
                 templateMessage: 'Halo, saya mau pesan buket wisuda',
                 prefilledUrl: 'https://wa.me/6281234567890?text=Halo',
               },
+              canvasBuilder: {
+                enabled: true,
+                label: 'Kustomisasi di 2D Bouquet Builder',
+                actionRoute: '/builder',
+                initialConfig: {
+                  occasion: 'wisuda',
+                  colorPalette: 'pastel',
+                  maxBudget: 200000,
+                  baseProductId: 'cat-002',
+                },
+              },
             },
             nextAction: 'tampilkan_rekomendasi',
             slots: { acara: 'wisuda', anggaran: 200000, warna: 'pastel' },
@@ -114,6 +132,13 @@ describe('Integrasi BloomCraft AI Service (/api/v1/ai/*)', () => {
     expect(res.body.data.recommendedProducts[1].id).toBe('cat-001');
     expect(res.body.data.nextAction).toBe('tampilkan_rekomendasi');
     expect(res.body.data.cta.whatsapp.enabled).toBe(true);
+    expect(res.body.data.cta.canvasBuilder.initialConfig.builderPreset).toEqual({
+      wrappingId: 'wrp-pink',
+      items: [
+        { type: 'flower', assetId: 'flw-001', x: 240, y: 180, scale: 1.0, rotation: -10, zIndex: 2 },
+        { type: 'filler', assetId: 'flr-001', x: 200, y: 210, scale: 0.9, rotation: 15, zIndex: 1 },
+      ],
+    });
   });
 
   it('POST /api/v1/ai/selection sukses (200) dengan recommendedProducts kosong jika belum ada rekomendasi', async () => {

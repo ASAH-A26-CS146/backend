@@ -210,6 +210,18 @@ function matchesWhere(record: Record<string, any>, where?: Record<string, any>):
   return true;
 }
 
+function clonePrismaData(data: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v === Prisma.DbNull || v === Prisma.JsonNull) {
+      out[k] = null;
+    } else {
+      out[k] = structuredClone(v);
+    }
+  }
+  return out;
+}
+
 function createModelDelegate(
   getCollection: () => Array<Record<string, any>>,
   prefix: string,
@@ -260,7 +272,7 @@ function createModelDelegate(
       const record = {
         ...defaults,
         id: args.data.id ?? genId(prefix),
-        ...structuredClone(args.data),
+        ...clonePrismaData(args.data),
         createdAt: args.data.createdAt ?? now,
         updatedAt: args.data.updatedAt ?? now,
       };
@@ -283,7 +295,7 @@ function createModelDelegate(
       }
       const updated = {
         ...col[idx],
-        ...structuredClone(args.data),
+        ...clonePrismaData(args.data),
         updatedAt: new Date(),
       };
       col[idx] = updated;
@@ -356,6 +368,7 @@ export const mockPrismaClient = {
   catalogProduct: createModelDelegate(() => mockDbState.catalogProducts, 'cat', ['slug'], {
     discountPrice: null,
     currency: 'IDR',
+    builderPreset: null,
     isActive: true,
   }),
   workshopSession: createModelDelegate(() => mockDbState.workshopSessions, 'ws', [], {
