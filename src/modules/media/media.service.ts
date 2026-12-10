@@ -148,7 +148,7 @@ export async function isMediaUrlStillReferenced(url: string): Promise<boolean> {
       }),
       prisma.wrappingAsset.count({
         where: {
-          OR: [{ frontImageUrl: url }, { backImageUrl: url }],
+          OR: [{ frontImageUrl: url }, { backImageUrl: url }, { thumbnailUrl: url }],
         },
       }),
       prisma.catalogProduct.count({

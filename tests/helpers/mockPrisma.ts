@@ -91,6 +91,7 @@ export function createInitialState(): InMemoryDbState {
         name: 'Soft Pink',
         frontImageUrl: 'https://cdn.bloomcraft.id/assets/wrappings/pink/depan.png',
         backImageUrl: 'https://cdn.bloomcraft.id/assets/wrappings/pink/belakang.png',
+        thumbnailUrl: null,
         frontLayerOpacity: 1.0,
         basePrice: 25000,
         isActive: true,
@@ -362,6 +363,7 @@ export const mockPrismaClient = {
     isActive: true,
   }),
   wrappingAsset: createModelDelegate(() => mockDbState.wrappingAssets, 'wrp', [], {
+    thumbnailUrl: null,
     frontLayerOpacity: 1.0,
     isActive: true,
   }),

@@ -36,6 +36,7 @@ export const wrappingPayloadSchema = z.object({
   name: safeString('name', 1, 150),
   frontImageUrl: safeUrl('frontImageUrl'),
   backImageUrl: safeUrl('backImageUrl'),
+  thumbnailUrl: safeUrl('thumbnailUrl').nullable().optional(),
   frontLayerOpacity: z
     .number({
       invalid_type_error: 'frontLayerOpacity harus berupa angka',
@@ -124,6 +125,7 @@ export function serializeWrapping(row: {
   name: string;
   frontImageUrl: string;
   backImageUrl: string;
+  thumbnailUrl?: string | null;
   frontLayerOpacity: number;
   basePrice: number;
   isActive: boolean;
@@ -134,6 +136,7 @@ export function serializeWrapping(row: {
     name: row.name,
     frontImageUrl: row.frontImageUrl,
     backImageUrl: row.backImageUrl,
+    thumbnailUrl: row.thumbnailUrl ?? null,
     frontLayerOpacity: row.frontLayerOpacity ?? 1,
     basePrice: row.basePrice,
     isActive: row.isActive,
@@ -396,6 +399,7 @@ export async function createWrapping(payload: WrappingPayload) {
       name: payload.name,
       frontImageUrl: payload.frontImageUrl,
       backImageUrl: payload.backImageUrl,
+      thumbnailUrl: payload.thumbnailUrl ?? null,
       frontLayerOpacity: payload.frontLayerOpacity ?? 1,
       basePrice: payload.basePrice,
       isActive: payload.isActive ?? true,
@@ -418,6 +422,7 @@ export async function updateWrapping(id: string, payload: WrappingPayload) {
       name: payload.name,
       frontImageUrl: payload.frontImageUrl,
       backImageUrl: payload.backImageUrl,
+      thumbnailUrl: payload.thumbnailUrl !== undefined ? payload.thumbnailUrl : existing.thumbnailUrl,
       frontLayerOpacity: payload.frontLayerOpacity ?? existing.frontLayerOpacity,
       basePrice: payload.basePrice,
       isActive: payload.isActive ?? existing.isActive,
@@ -429,6 +434,9 @@ export async function updateWrapping(id: string, payload: WrappingPayload) {
   }
   if (existing.backImageUrl !== updated.backImageUrl) {
     await cleanupUnusedMediaUrl(existing.backImageUrl);
+  }
+  if (existing.thumbnailUrl && existing.thumbnailUrl !== updated.thumbnailUrl) {
+    await cleanupUnusedMediaUrl(existing.thumbnailUrl);
   }
 
   return serializeWrapping(updated);
@@ -451,4 +459,5 @@ export async function deleteWrapping(id: string) {
   await prisma.wrappingAsset.delete({ where: { id } });
   await cleanupUnusedMediaUrl(existing.frontImageUrl);
   await cleanupUnusedMediaUrl(existing.backImageUrl);
+  await cleanupUnusedMediaUrl(existing.thumbnailUrl);
 }

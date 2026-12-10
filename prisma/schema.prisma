@@ -93,6 +93,7 @@ model WrappingAsset {
   name              String
   frontImageUrl     String   @map("front_image_url")
   backImageUrl      String   @map("back_image_url")
+  thumbnailUrl      String?  @map("thumbnail_url")
   frontLayerOpacity Float    @default(1.0) @map("front_layer_opacity")
   basePrice         Int      @map("base_price")
   isActive          Boolean  @default(true) @map("is_active")
