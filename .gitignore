@@ -36,3 +36,7 @@ postman/postman/
 
 # Repo eksternal ai-service (dikelola terpisah agar riwayat Git tetap utuh)
 ai-service/
+
+# Folder aset gambar lokal (bulk upload & ground truth)
+01_*/
+*_[Ff]ull/
