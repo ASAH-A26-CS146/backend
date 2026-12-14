@@ -2797,6 +2797,288 @@
           }
         }
       ]
+    },
+    {
+      "name": "06 - Public Settings dan AI Service Gateway (/ai/*)",
+      "item": [
+        {
+          "name": "01 - Ambil Pengaturan Toko Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Struktur envelope settings publik lengkap\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.data).to.have.property(\"storeProfile\");",
+                  "    pm.expect(res.data).to.have.property(\"pricingRules\");",
+                  "    pm.expect(res.data).to.have.property(\"aiAssistantConfig\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02 - Cek Kesehatan AI Service Gateway (200 / 503 Graceful)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 200 (sehat) atau 503 (fallback graceful)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 503]);",
+                  "});",
+                  "pm.test(\"Respons JSON memiliki field success dan message\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property(\"success\");",
+                  "    pm.expect(res).to.have.property(\"message\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ai/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 - Tolak AI Chat dengan Pesan Kosong (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 422 Unprocessable Entity untuk pesan kosong\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Envelope error validasi jelas\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.message).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"   \",\n  \"slots\": { \"acara\": null, \"anggaran\": null, \"warna\": null },\n  \"turnCount\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "chat"
+              ]
+            }
+          }
+        },
+        {
+          "name": "04 - Kirim AI Chat Valid ke Gateway (200 / 503 Graceful)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 200 (sukses) atau 503 (fallback WhatsApp)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 503]);",
+                  "});",
+                  "pm.test(\"Respons JSON terstruktur dan tidak crash\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property(\"success\");",
+                  "    pm.expect(res).to.have.property(\"message\");",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(res.data).to.have.property(\"replyText\");",
+                  "        pm.expect(res.data).to.have.property(\"recommendedProducts\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Saya cari buket wisuda warna pink budget 150rb\",\n  \"slots\": { \"acara\": null, \"anggaran\": null, \"warna\": null },\n  \"sessionId\": \"postman-audit-session-01\",\n  \"turnCount\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "chat"
+              ]
+            }
+          }
+        },
+        {
+          "name": "05 - Tolak AI Selection dengan Field Tidak Valid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 422 Unprocessable Entity untuk field tidak valid\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Envelope error validasi jelas\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.message).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field\": \"invalid_field\",\n  \"value\": \"wisuda\",\n  \"slots\": { \"acara\": null, \"anggaran\": null, \"warna\": null }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/selection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "selection"
+              ]
+            }
+          }
+        },
+        {
+          "name": "06 - Kirim AI Selection Slot Acara Valid (200 / 503 Graceful)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code 200 (sukses) atau 503 (fallback graceful)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 503]);",
+                  "});",
+                  "pm.test(\"Respons JSON terstruktur\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property(\"success\");",
+                  "    pm.expect(res).to.have.property(\"message\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field\": \"acara\",\n  \"value\": \"wisuda\",\n  \"slots\": { \"acara\": null, \"anggaran\": null, \"warna\": null },\n  \"sessionId\": \"postman-audit-session-01\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/selection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "selection"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

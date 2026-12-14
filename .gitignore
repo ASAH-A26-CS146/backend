@@ -24,9 +24,11 @@ npm-debug.log*
 .vscode/
 .idea/
 
-# Prompt & file Markdown lain (hanya README.md yang ikut di-push)
+# Prompt & file Markdown lain (hanya README dan kontrak API yang ikut di-push)
 *.md
 !README.md
+!customer_api_contract.md
+!owner_api_contract.md
 
 # File local-only & metadata internal Postman Desktop
 docker-compose.local.yml
