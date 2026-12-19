@@ -157,3 +157,21 @@ model StoreSetting {
 
   @@map("store_settings")
 }
+
+model AiChatHistory {
+  id                    String   @id @default(cuid())
+  sessionId             String?  @map("session_id")
+  endpointType          String   @map("endpoint_type")
+  userMessage           String   @map("user_message")
+  requestSlots          Json?    @map("request_slots")
+  replyText             String   @map("reply_text")
+  nextAction            String?  @map("next_action")
+  responseSlots         Json?    @map("response_slots")
+  recommendedProductIds String[] @default([]) @map("recommended_product_ids")
+  statusCode            Int      @default(200) @map("status_code")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("ai_chat_histories")
+}

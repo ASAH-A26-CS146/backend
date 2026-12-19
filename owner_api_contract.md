@@ -267,6 +267,10 @@ Mengambil atau memperbarui profil toko, aturan harga kanvas, dan teks sambutan C
 
 Memeriksa konektivitas backend ke layanan `ai-service` (`200 OK` jika sehat, `503 Service Unavailable` jika tidak terjangkau).
 
+### `GET /admin/ai/history`
+
+Mengambil riwayat percakapan dan hasil rekomendasi AI yang tersimpan di tabel `ai_chat_histories` (urut terbaru). Query opsional: `limit` (1-200, default `50`) dan `sessionId`.
+
 ---
 
 ## Ringkasan Kode Status HTTP

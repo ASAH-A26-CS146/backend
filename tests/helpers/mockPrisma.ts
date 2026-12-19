@@ -24,6 +24,7 @@ export interface InMemoryDbState {
   catalogProducts: Array<Record<string, any>>;
   workshopSessions: Array<Record<string, any>>;
   storeSettings: Array<Record<string, any>>;
+  aiChatHistories: Array<Record<string, any>>;
   dbHealthy: boolean;
 }
 
@@ -179,6 +180,7 @@ export function createInitialState(): InMemoryDbState {
         updatedAt: now,
       },
     ],
+    aiChatHistories: [],
   };
 }
 
@@ -377,6 +379,14 @@ export const mockPrismaClient = {
     isActive: true,
   }),
   storeSetting: createModelDelegate(() => mockDbState.storeSettings, 'default', []),
+  aiChatHistory: createModelDelegate(() => mockDbState.aiChatHistories, 'aih', [], {
+    sessionId: null,
+    requestSlots: null,
+    nextAction: null,
+    responseSlots: null,
+    recommendedProductIds: [],
+    statusCode: 200,
+  }),
   async $queryRaw() {
     if (!mockDbState.dbHealthy) {
       throw new Error('Database connection lost');

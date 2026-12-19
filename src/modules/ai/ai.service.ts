@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
@@ -290,6 +291,13 @@ async function callAiServiceEndpoint(
         ? upstreamObj.message.trim()
         : 'Respons AI berhasil dibuat';
 
+    await saveAiChatHistory({
+      endpointType: endpointPath === '/api/v1/chat' ? 'chat' : 'selection',
+      payload,
+      responseData: enrichedData,
+      statusCode: 200,
+    });
+
     return {
       statusCode: 200,
       body: {
@@ -320,6 +328,86 @@ async function callAiServiceEndpoint(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function saveAiChatHistory(params: {
+  endpointType: 'chat' | 'selection';
+  payload: Record<string, unknown>;
+  responseData: Record<string, unknown>;
+  statusCode: number;
+}): Promise<void> {
+  try {
+    const { endpointType, payload, responseData, statusCode } = params;
+    const sessionId =
+      typeof payload.sessionId === 'string' && payload.sessionId.trim().length > 0
+        ? payload.sessionId.trim()
+        : null;
+    const userMessage =
+      endpointType === 'chat'
+        ? String(payload.message ?? '')
+        : `${String(payload.field ?? '')}: ${String(payload.value ?? '')}`;
+    const replyText =
+      typeof responseData.replyText === 'string' ? responseData.replyText : '';
+    const nextAction =
+      typeof responseData.nextAction === 'string' && responseData.nextAction.trim().length > 0
+        ? responseData.nextAction.trim()
+        : null;
+    const recommendedProductIds = Array.isArray(responseData.recommendedProductIds)
+      ? responseData.recommendedProductIds.filter(
+          (id): id is string => typeof id === 'string' && id.trim().length > 0,
+        )
+      : [];
+
+    await prisma.aiChatHistory.create({
+      data: {
+        sessionId,
+        endpointType,
+        userMessage,
+        requestSlots:
+          payload.slots !== undefined
+            ? (payload.slots as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
+        replyText,
+        nextAction,
+        responseSlots:
+          responseData.slots !== undefined
+            ? (responseData.slots as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
+        recommendedProductIds,
+        statusCode,
+      },
+    });
+  } catch (err) {
+    logger.warn({ err }, 'Gagal menyimpan riwayat percakapan AI ke database');
+  }
+}
+
+export async function listAiChatHistory(options?: {
+  sessionId?: string;
+  limit?: number;
+}) {
+  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const sessionId = options?.sessionId?.trim();
+
+  const rows = await prisma.aiChatHistory.findMany({
+    where: sessionId ? { sessionId } : undefined,
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    sessionId: row.sessionId,
+    endpointType: row.endpointType,
+    userMessage: row.userMessage,
+    requestSlots: row.requestSlots,
+    replyText: row.replyText,
+    nextAction: row.nextAction,
+    responseSlots: row.responseSlots,
+    recommendedProductIds: row.recommendedProductIds,
+    statusCode: row.statusCode,
+    createdAt: row.createdAt.toISOString(),
+  }));
 }
 
 export async function forwardAiChat(

@@ -288,4 +288,62 @@ describe('Integrasi BloomCraft AI Service (/api/v1/ai/*)', () => {
     expect(okHealth.body.success).toBe(true);
     expect(okHealth.body.data.model_loaded).toBe(true);
   });
+
+  it('Menyimpan riwayat hasil layanan Gen AI ke database dan dapat diakses admin via GET /api/v1/admin/ai/history', async () => {
+    await startFakeAiServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          success: true,
+          message: 'Respons AI berhasil dibuat',
+          data: {
+            replyText: 'Rekomendasi buket ulang tahun warna pink tersedia.',
+            suggestedFollowUps: ['Mau lihat ukuran medium?'],
+            recommendedProductIds: ['cat-001'],
+            nextAction: 'tampilkan_rekomendasi',
+            slots: { acara: 'ulang tahun', anggaran: 200000, warna: 'pink' },
+          },
+        }),
+      );
+    });
+
+    const app = createApp();
+    const chatRes = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Content-Type', 'application/json')
+      .send({
+        message: 'Cari buket ulang tahun warna pink',
+        slots: { acara: null, anggaran: null, warna: null },
+        sessionId: 'sess-history-01',
+        turnCount: 1,
+      });
+
+    expect(chatRes.status).toBe(200);
+    expect(mockDbState.aiChatHistories.length).toBe(1);
+    expect(mockDbState.aiChatHistories[0].sessionId).toBe('sess-history-01');
+    expect(mockDbState.aiChatHistories[0].endpointType).toBe('chat');
+    expect(mockDbState.aiChatHistories[0].recommendedProductIds).toEqual(['cat-001']);
+
+    // Tanpa token admin ditolak 401
+    const unauthRes = await request(app).get('/api/v1/admin/ai/history');
+    expect(unauthRes.status).toBe(401);
+
+    // Login admin lalu baca riwayat AI
+    const loginRes = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .set('Content-Type', 'application/json')
+      .send({ email: 'owner@bloomcraft.id', password: 'bloomcraft123' });
+    expect(loginRes.status).toBe(200);
+
+    const historyRes = await request(app)
+      .get('/api/v1/admin/ai/history?sessionId=sess-history-01&limit=10')
+      .set('Authorization', `Bearer ${loginRes.body.data.token}`);
+
+    expect(historyRes.status).toBe(200);
+    expect(historyRes.body.success).toBe(true);
+    expect(historyRes.body.data).toHaveLength(1);
+    expect(historyRes.body.data[0].replyText).toBe(
+      'Rekomendasi buket ulang tahun warna pink tersedia.',
+    );
+  });
 });
